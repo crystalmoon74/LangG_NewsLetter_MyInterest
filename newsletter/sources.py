@@ -15,6 +15,10 @@ class SourceError(RuntimeError):
     pass
 
 
+class SourceConnectionError(SourceError):
+    pass
+
+
 def normalized(text):
     return "".join(c for c in unicodedata.normalize("NFKC", text).casefold() if c.isalnum())
 
@@ -35,6 +39,7 @@ class Sources:
     def __init__(self, client):
         self.client = client
         self.raw = []
+        self.kobis_host = "www.kobis.or.kr"
 
     def get(self, source, url, params, *, bearer=None, xml_root=None):
         headers = {"Authorization": f"Bearer {bearer}"} if bearer else {}
@@ -66,11 +71,20 @@ class Sources:
                 return parsed
             if attempt < 2:
                 time.sleep(attempt + 1)
-        raise SourceError(f"{source}: {status}")
+        error_type = SourceConnectionError if status in {"ConnectError", "ConnectTimeout"} else SourceError
+        raise error_type(f"{source}: {status}")
 
     def kobis(self, endpoint, **params):
-        return self.get("KOBIS", f"https://www.kobis.or.kr/kobisopenapi/webservice/rest/{endpoint}.json",
-                        {"key": os.environ["KOBIS_API_KEY"], **params})
+        request = {"key": os.environ["KOBIS_API_KEY"], **params}
+        path = f"/kobisopenapi/webservice/rest/{endpoint}.json"
+        try:
+            return self.get("KOBIS", f"https://{self.kobis_host}{path}", request)
+        except SourceConnectionError:
+            if self.kobis_host != "www.kobis.or.kr":
+                raise
+            result = self.get("KOBIS", f"https://kobis.or.kr{path}", request)
+            self.kobis_host = "kobis.or.kr"
+            return result
 
     def tmdb(self, endpoint, **params):
         credential = re.sub(r"^Bearer\s+", "", os.environ["TMDB_READ_TOKEN"].strip(), flags=re.I)

@@ -2,6 +2,16 @@
 
 KOBIS, TMDB, KOPIS 자료를 수집해 영화 3편과 서울 뮤지컬 2편을 선별하는 LangGraph 프로젝트입니다. 공유 상태, 작품별 `Send` 작성, 재검수 1회, 차순위 대체, 미리보기와 발행 분기를 사용합니다. [설계](PRD.md) · [제출 보고서](REPORT.md)
 
+## 수집 소스
+
+| 소스 | 간단 설명 | 뉴스레터에서 쓰는 자료 |
+| --- | --- | --- |
+| 영화관입장권통합전산망 (KOBIS) | 영화진흥위원회가 운영하는 국내 영화 관객·매출 및 상영 정보 시스템 | 영화 후보·관객 지표와 서울 극장 8곳의 날짜별 상영 회차. [KOBIS Open API](https://www.kobis.or.kr/kobisopenapi/homepg/main/main.do) |
+| 더 무비 데이터베이스 (TMDB) | 이용자 참여형 영화 데이터베이스. 줄거리, 제작진, 평점과 포스터를 제공 | 영화 줄거리·감독·출연진과 포스터. [TMDB API](https://developer.themoviedb.org/docs/getting-started) |
+| 공연예술통합전산망 (KOPIS) | 예술경영지원센터가 운영하는 공연 정보·예매 통계 시스템 | 서울 뮤지컬 후보·공연 상세와 예매 지표. [공연예술통합전산망 소개](https://www.gokams.or.kr/12_policy/policy01.aspx) |
+| LG아트센터 | 공연장 공식 사이트 | 《시카고》의 날짜별 예매 회차. [공연 안내](https://www.lgart.com/product/performance/252983) |
+| 티켓링크 | 공연 티켓 예매 서비스 | 《미세스 다웃파이어》의 판매 기간과 공식 회차 공지. [예매 공지](https://www.ticketlink.co.kr/help/notice/66049) |
+
 ## 데이터 수집 확인 결과
 
 | 항목 | 확인 결과 | 현재 동작 |

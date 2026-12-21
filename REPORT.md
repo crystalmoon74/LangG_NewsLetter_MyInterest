@@ -36,23 +36,35 @@
 ## 4. 전체 구조도
 
 ```mermaid
-flowchart LR
+flowchart TD
     APIs["KOBIS · TMDB · KOPIS · 공식 회차"] --> Snapshot["스냅샷 · 후보와 출처"]
-    Snapshot --> Collect["collect · 근거 정리"]
-    Collect --> Select["select · 적격 확인과 순위"]
-    Select -->|"작품별 Send"| Summarize["summarize · 줄거리와 추천 이유"]
-    Summarize --> Verify["verify · 원문과 근거 ID 확인"]
-    Verify -->|"첫 실패 · 사유 전달"| Summarize
-    Verify -->|"두 번째 실패"| Replace["replace · 차순위 선택"]
-    Replace -->|"예비 후보 있음"| Summarize
-    Verify -->|"검수 완료"| Finish["finish · 제목, 도입부, 본문 조립"]
-    Replace -->|"예비 후보 소진"| Finish
+    subgraph Graph["LangGraph"]
+        Collect["collect · 근거 정리"] -->|"필수 소스 정상"| Select["select · 적격 확인과 순위"]
+        Select -->|"작품별 Send"| Summarize["summarize · 줄거리와 추천 이유"]
+        Select -->|"적격 후보 없음"| Finish["finish · 제목, 도입부, 본문 조립"]
+        Summarize --> Verify["verify · 초안과 원문 대조"]
+        Verify -->|"첫 실패 · 피드백 전달"| Summarize
+        Verify -->|"재작성 대기 없음"| Replace["replace · 비어 있는 추천 자리 확인"]
+        Replace -->|"대체 후보를 배정하면 작품별 Send"| Summarize
+        Replace -->|"추천 완료 또는 후보 소진"| Finish
+        State[("공유 State · 실행 입력, 후보·순위, 초안·검수, 발행 결과·로그")]
+        State -.->|"snapshot · issue · mode"| Collect
+        Collect -.->|"candidates · notes"| State
+        Select -.->|"ranked · selection_log · pending"| State
+        Summarize -.->|"drafts 누적"| State
+        Verify -.->|"approved · review_log · pending · tried"| State
+        Replace -.->|"pending 갱신"| State
+        Finish -.->|"heading · title · markdown · outcome · reason"| State
+    end
+    Snapshot -->|"실행 입력"| State
     Collect -->|"필수 소스 장애"| Hold["발행 보류"]
     Finish -->|"총 3편 미만 또는 한 부문 누락"| Hold
-    Finish -->|"미리보기·비교"| Artifacts["실행 기록 · 선택적으로 HTML, PNG, Discord JSON"]
-    Finish -->|"예약 발행 · 검수 통과"| Pages["Actions · Pages 배포와 지난 호 갱신"]
+    Finish -->|"미리보기·비교"| Artifacts["실행 기록 · HTML, PNG, Discord JSON 미리보기"]
+    Finish -->|"예약 발행 · 검수 통과"| Pages["GitHub Actions · Pages 배포와 지난 호 갱신"]
     Pages --> Discord["공개 확인 후 Discord 카드 전송"]
 ```
+
+실선은 실행 흐름이고 점선은 각 노드가 공유 State에서 읽거나 기록하는 대표 필드다. 모델 호출 기록은 `trace`에 쌓이고, 병렬 요약에서 반환한 초안은 `drafts`에 합쳐진다. [State 정의](newsletter/graph.py)
 
 실제 배포는 GitHub Actions에서 실행한다. LangGraph의 다섯 프롬프트는 `prompts/`에서 각각 관리한다. 발행 프롬프트가 만든 제목과 도입부는 뉴스레터 Markdown, 발행호 웹 화면, Discord 메시지에 들어간다. [프롬프트를 바꿔 비교하는 방법](README.md#단계별-프롬프트-비교)
 

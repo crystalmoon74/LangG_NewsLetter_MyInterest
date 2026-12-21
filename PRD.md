@@ -46,42 +46,59 @@
 
 ```mermaid
 flowchart TD
-    S([START]) --> C["collect · API 조회, 정규화, 일정 근거 보강"]
-    C -->|"후보와 원본 근거"| R["select · 적격 검사, 채점, 영화 3편·서울 뮤지컬 2편 선별"]
-    C -->|"수집 실패 또는 후보 없음"| H["hold · 미발행 사유와 산출물 저장"]
-    R -->|"작품별 Send"| W["summarize · 구조화된 작품 카드 작성"]
-    R -->|"적격 후보 없음"| H
-    W -->|"카드와 주장별 근거 ID 합류"| V["verify · 코드 및 LLM 검수"]
-    V -->|"보정 가능한 카드, 작품당 1회"| W
-    V -->|"탈락 확정, 해당 부문 차순위 있음"| B["replace · 다음 미처리 후보 배정"]
-    B -->|"대체 작품별 Send"| W
-    V -->|"검수 종료, 발행 최소 조건 충족"| F["format · Velog Markdown과 제목 생성"]
-    V -->|"발행 최소 조건 미달"| H
-    F -->|"형식·근거 재검증 통과"| G{"실행 모드와 중복 검사"}
-    F -->|"형식 또는 근거 검증 실패"| H
-    G -->|"미리보기·실험 또는 기발행"| E([END])
-    G -->|"실발행, 미발행 회차"| P["publish · Velog 게시, 공개 URL 확인"]
-    P -->|"확인 완료"| E
-    P -->|"실패 또는 게시 여부 미확인"| H
-    H --> E
+    APIs["KOBIS · TMDB · KOPIS · 공식 회차"] --> Snapshot["스냅샷 · 후보와 출처"]
+    subgraph Graph["LangGraph"]
+        Collect["collect · 근거 정리"] -->|"필수 소스 정상"| Select["select · 적격 확인과 순위"]
+        Select -->|"작품별 Send"| Summarize["summarize · 줄거리와 추천 이유"]
+        Select -->|"적격 후보 없음"| Finish["finish · 제목, 도입부, 본문 조립"]
+        Summarize --> Verify["verify · 초안과 원문 대조"]
+        Verify -->|"첫 실패 · 피드백 전달"| Summarize
+        Verify -->|"재작성 대기 없음"| Replace["replace · 비어 있는 추천 자리 확인"]
+        Replace -->|"대체 후보를 배정하면 작품별 Send"| Summarize
+        Replace -->|"추천 완료 또는 후보 소진"| Finish
+        State[("공유 State · 실행 입력, 후보·순위, 초안·검수, 발행 결과·로그")]
+        State -.->|"snapshot · issue · mode"| Collect
+        Collect -.->|"candidates · notes"| State
+        Select -.->|"ranked · selection_log · pending"| State
+        Summarize -.->|"drafts 누적"| State
+        Verify -.->|"approved · review_log · pending · tried"| State
+        Replace -.->|"pending 갱신"| State
+        Finish -.->|"heading · title · markdown · outcome · reason"| State
+    end
+    Snapshot -->|"실행 입력"| State
+    Collect -->|"필수 소스 장애"| Hold["발행 보류"]
+    Finish -->|"총 3편 미만 또는 한 부문 누락"| Hold
+    Finish -->|"미리보기·비교"| Artifacts["실행 기록 · HTML, PNG, Discord JSON 미리보기"]
+    Finish -->|"예약 발행 · 검수 통과"| Pages["GitHub Actions · Pages 배포와 지난 호 갱신"]
+    Pages --> Discord["공개 확인 후 Discord 카드 전송"]
 ```
 
 | 노드 | 입력 → 출력 | 처리 방식 |
 | --- | --- | --- |
-| `collect` | 발행 기준일·취향 → 정규화 후보·원본 근거·소스별 상태 | API 조회는 코드가 수행한다. 프롬프트로 공식 상세에서 추출할 정보를 조정한다. 원본은 불변 스냅샷으로 보관한다. |
+| `collect` | 수집 스냅샷 → 정규화 후보·선별 참고 사항 | 그래프 실행 전에 수집 코드가 스냅샷을 만든다. 노드는 필수 소스 상태와 회차를 확인하고 프롬프트로 작품별 근거를 정리한다. |
 | `select` | 후보·근거 → 선정 ID·예비 순위·선별 로그 | LLM이 작품성과 취향을 구조화해 평가한다. 코드는 정렬, 재상영 우선 규칙과 편수를 적용한다. |
 | `summarize` | 작품 ID·근거·검수 피드백 → 카드·주장별 근거 | 작품 하나를 `Send` 입력으로 받아 독립 실행한다. |
-| `verify` | 카드·원본 근거 → 통과 또는 수정/탈락 판정 | 코드로 제목·인물·날짜·지역·회차·재상영 태그와 링크를 대조한다. LLM은 줄거리와 추천 문장의 근거 누락·왜곡·과장을 확인한다. 판정마다 필드, 이유, 근거 ID를 남긴다. |
+| `verify` | 카드·원본 근거 → 통과 또는 수정·탈락 판정 | 코드는 초안이 인용한 근거 ID가 해당 작품에 속하는지 확인한다. 모델은 줄거리와 추천 사유를 원문과 대조한다. 검수 기록에는 작품 ID, 시도 번호, 판정과 사유를 남긴다. |
 | `replace` | 탈락 슬롯·예비 순위 → 대체 후보 | 해당 부문 차순위를 사용하고 이미 처리한 ID를 제외한다. 대체 후보도 동일한 요약·검수를 거친다. |
-| `format` / `publish` | 검수 통과 카드 → Velog Markdown·게시 결과 | 프롬프트는 제목·도입·구성을 바꾼다. 코드가 검수된 카드 내용을 삽입하고 최종 링크·본문을 검사한 뒤 게시한다. |
+| `finish` | 검수 통과 카드 → 제목·도입부·Markdown과 발행 준비 상태 | 발행 프롬프트로 제목과 도입부를 만들고 코드로 검수된 작품을 순서대로 조립한다. 예약 실행은 준비된 결과로 Pages를 배포한 뒤 Discord에 전송한다. |
 
-실행 상태는 `issue_id`, `weekend`, `mode`, `snapshot_id`, `prompt_versions`, `candidates`, `evidence`, `selection_log`, `drafts`, `verification_log`, `attempts`, `approved_ids`, `markdown`, `publish_status`, `post_url`을 포함한다. 병렬 노드는 신규 결과만 반환한다. 리듀서로 합친 결과는 작품 ID와 시도 번호로 구분하고, 발행 순서는 선별 순위로 복원한다. 통과작은 보존하고 수정 대상으로 지정된 카드만 다시 작성한다.
+실선은 실행 흐름이고 점선은 공유 State에 대한 대표 읽기·쓰기를 나타낸다. State는 회차 한 건을 처리하는 `TypedDict`다. [State 정의](newsletter/graph.py)
+
+| State 필드 | 역할 |
+| --- | --- |
+| `snapshot`, `issue`, `mode` | 수집 스냅샷, 발행호 기준일, 실행 모드 |
+| `candidates`, `notes`, `ranked`, `selection_log` | 정규화한 작품·근거, 선별 참고 사항, 부문별 순위와 점수·사유 |
+| `pending`, `tried`, `drafts`, `approved`, `review_log` | 대기·시도한 작품, 작성 초안, 승인작과 검수 판정 |
+| `heading`, `title`, `markdown`, `outcome`, `reason`, `post_url` | 조립한 제목·도입부·원고, 실행 결과와 사유, 발행 어댑터가 반환한 URL |
+| `trace` | 모델 호출별 단계, 입력과 구조화 응답 |
+
+작품별 `Send`로 실행한 요약 노드는 자기 초안만 반환하고, 리스트 리듀서가 `drafts`와 `trace`의 업데이트를 각각 합친다. 초안은 작품 ID와 시도 번호로 구분한다. 승인작은 `approved`에 보존하고, 검수 피드백이 있는 작품만 다시 작성한다. `run.json`에는 선별·검수·모델 호출 기록과 프롬프트 버전을 저장한다.
 
 대체 후보까지 소진되면 **영화와 뮤지컬이 각각 한 편 이상이고 검수 통과작이 합계 3편 이상일 때** 부족한 부문의 편수와 사유를 표시해 발행한다. 이 조건에 미달하거나 주요 수집원이 재시도 후 실패하면 이번 호를 보류한다. 요약 재작성은 작품당 1회, 대체는 후보당 1회 진입으로 제한한다. 모든 경로에 종료 상태와 사유를 남긴다.
 
 ## 5. 단계별 프롬프트 변경과 비교
 
-프롬프트는 `prompts/collect.md`, `select.md`, `summarize.md`, `verify.md`, `publish.md`로 버전 관리한다. 시작 시 선택한 프롬프트 세트를 로드하며, 변수를 채우지 못하거나 구조화 응답을 파싱하지 못하면 단계 오류를 기록한다. URL·인증·지역·편수·게시 여부·검수 필수 조건은 코드와 설정에 둔다. 발행 프롬프트는 `format` 노드에서 적용한다.
+프롬프트는 `prompts/collect.md`, `select.md`, `summarize.md`, `verify.md`, `publish.md`로 버전 관리한다. 시작 시 선택한 프롬프트 세트를 로드하며, 변수를 채우지 못하거나 구조화 응답을 파싱하지 못하면 단계 오류를 기록한다. URL·인증·지역·편수·게시 여부·검수 필수 조건은 코드와 설정에 둔다. 발행 프롬프트는 `finish` 노드에서 적용한다.
 
 | 변경할 프롬프트 | 비교할 결과 |
 | --- | --- |

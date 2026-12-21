@@ -119,6 +119,7 @@ class Sources:
             kobis_url = "https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieList.do"
             evidence = sample_evidence(work_id, kobis_url, {"movieNm": title, "directors": director, "actors": cast, "audiCnt": viewers})
             synopsis = ""
+            poster_path = None
             year = item.get("prdtYear", "")
             english = item.get("movieNmEn", "")
             override = supplement.get(work_id, {}).get("tmdb_id")
@@ -141,6 +142,7 @@ class Sources:
                 found_directors = {normalized(person) for person in tmdb_directors}
                 if override or not known_directors or known_directors & found_directors:
                     synopsis = tmdb.get("overview") or ""
+                    poster_path = tmdb.get("poster_path")
                     director = director or ", ".join(tmdb_directors)
                     cast = cast or [p["name"] for p in credits.get("cast", [])[:8]]
                     evidence.extend(sample_evidence(work_id, f"https://www.themoviedb.org/movie/{tmdb_id}", {
@@ -148,7 +150,8 @@ class Sources:
                         "vote_average": tmdb.get("vote_average"), "vote_count": tmdb.get("vote_count"),
                     }))
             yield Candidate(id=work_id, kind="movie", title=title, synopsis=synopsis,
-                            director=director, cast=cast, audience=viewers, evidence=evidence)
+                            director=director, cast=cast, audience=viewers, evidence=evidence,
+                            poster_path=poster_path)
 
     def musicals(self, issue):
         start, end = weekend(issue)

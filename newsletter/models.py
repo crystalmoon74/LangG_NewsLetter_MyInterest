@@ -39,6 +39,7 @@ class Candidate(BaseModel):
     evidence: list[Evidence] = Field(default_factory=list)
     sessions: list[Screening] = Field(default_factory=list)
     revival: Evidence | None = None
+    poster_path: str | None = None
 
 
 class Snapshot(BaseModel):

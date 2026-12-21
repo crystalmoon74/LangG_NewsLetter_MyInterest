@@ -1,7 +1,7 @@
 name: Weekend newsletter
 on:
   schedule:
-    - cron: '0 10 * * 1'
+    - cron: '0 7 * * 1'
       timezone: Asia/Seoul
   workflow_dispatch:
     inputs:
@@ -9,11 +9,11 @@ on:
         description: Monday issue date (YYYY-MM-DD)
         type: string
       publish:
-        description: Publish to the configured Velog account
+        description: Publish Pages and send the edition to Discord
         type: boolean
         default: false
       compare_select:
-        description: Preview live data and compare selection prompts on its saved snapshot
+        description: Compare selection prompts without publishing
         type: boolean
         default: false
 
@@ -22,25 +22,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  newsletter:
+  prepare:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
       contents: write
+    outputs:
+      publish: ${{ steps.build.outputs.publish }}
+      issue: ${{ steps.build.outputs.issue }}
+      commit: ${{ steps.build.outputs.commit }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt
-      - name: Install verified Velog adapter dependencies
-        if: vars.VELOG_ENABLE == '1' && !inputs.compare_select && (github.event_name == 'schedule' || inputs.publish)
-        run: |
-          python -m pip install -r requirements-publish.txt
-          python -m playwright install --with-deps chromium
-      - name: Run graph
+      - name: Prepare edition
+        id: build
         env:
           KOBIS_API_KEY: ${{ secrets.KOBIS_API_KEY }}
           TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
@@ -49,38 +47,89 @@ jobs:
           NEWSLETTER_MODEL: ${{ vars.NEWSLETTER_MODEL }}
           NEWSLETTER_PREFERENCES: ${{ vars.NEWSLETTER_PREFERENCES }}
           NEWSLETTER_MOVIE_REGION: ${{ vars.NEWSLETTER_MOVIE_REGION }}
-          VELOG_ENABLE: ${{ vars.VELOG_ENABLE }}
-          VELOG_USERNAME: ${{ vars.VELOG_USERNAME }}
-          VELOG_EDITOR_SELECTORS: ${{ vars.VELOG_EDITOR_SELECTORS }}
-          VELOG_STORAGE_STATE: ${{ vars.VELOG_ENABLE == '1' && !inputs.compare_select && (github.event_name == 'schedule' || inputs.publish) && secrets.VELOG_STORAGE_STATE || '' }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE: ${{ inputs.issue }}
-          SHOULD_PUBLISH: ${{ !inputs.compare_select && (inputs.publish || (github.event_name == 'schedule' && vars.VELOG_ENABLE == '1')) }}
-          COMPARE_SELECT: ${{ inputs.compare_select }}
+          PUBLISH: ${{ !inputs.compare_select && (github.event_name == 'schedule' || inputs.publish) }}
+          COMPARE: ${{ inputs.compare_select }}
         shell: bash
         run: |
-          mode=preview
-          if [[ "$SHOULD_PUBLISH" == true ]]; then mode=publish; fi
-          args=(--out artifacts)
-          if [[ -n "$ISSUE" ]]; then args+=(--issue "$ISSUE"); fi
+          set -euo pipefail
           issue_date="${ISSUE:-$(TZ=Asia/Seoul python -c 'from datetime import date,timedelta; d=date.today(); print(d-timedelta(days=d.weekday()))')}"
-          if [[ "$issue_date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ && -f "schedules/$issue_date.json" ]]; then
-            args+=(--schedule "schedules/$issue_date.json")
-          fi
-          if [[ "$COMPARE_SELECT" == true ]]; then
-            preview_exit=0
-            python -m newsletter preview "${args[@]}" || preview_exit=$?
-            if [[ -f artifacts/snapshot.json ]]; then
-              python -m newsletter compare --snapshot artifacts/snapshot.json --stage select \
-                --variant variants/select-general.md --out artifacts/compare-select
+          python -c 'from datetime import date; import sys; from newsletter.models import weekend; weekend(date.fromisoformat(sys.argv[1]))' "$issue_date"
+          if [[ "$PUBLISH" != true || ! -f "docs/editions/$issue_date/issue.json" ]]; then
+            args=(--issue "$issue_date" --out artifacts)
+            if [[ -f "schedules/$issue_date.json" ]]; then
+              args+=(--schedule "schedules/$issue_date.json")
             fi
-            exit "$preview_exit"
+            python -m newsletter preview "${args[@]}"
+            if [[ "$COMPARE" == true ]]; then
+              python -m newsletter compare --snapshot artifacts/snapshot.json --baseline-run artifacts/run.json \
+                --stage select --variant variants/select-general.md --out artifacts/compare-select
+            fi
+            if [[ "$PUBLISH" == true ]]; then
+              python -m pip install -r requirements-publish.txt
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq fonts-noto-cjk
+              python -m playwright install --with-deps chromium
+              python -m newsletter.pages --run artifacts/run.json
+              git config user.name 'github-actions[bot]'
+              git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+              git add -- docs/index.html "docs/editions/$issue_date"
+              git commit -m "Archive newsletter edition $issue_date"
+              git push origin HEAD:main
+            fi
           fi
-          python -m newsletter "$mode" "${args[@]}"
-      - name: Retain evidence and preview
+          echo "issue=$issue_date" >> "$GITHUB_OUTPUT"
+          echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Retain preview and verification
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: newsletter-${{ github.run_id }}
           path: artifacts/
           retention-days: 14
+          if-no-files-found: ignore
+      - name: Upload Pages archive
+        if: steps.build.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+  pages:
+    if: needs.prepare.outputs.publish == 'true'
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy Pages archive
+        id: deploy
+        uses: actions/deploy-pages@v4
+
+  discord:
+    needs: [prepare, pages]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.prepare.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - name: Send published cards to Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE: ${{ needs.prepare.outputs.issue }}
+          PAGE_BASE: ${{ needs.pages.outputs.url }}
+        run: python -m newsletter.discord "$ISSUE" --page-base "$PAGE_BASE"

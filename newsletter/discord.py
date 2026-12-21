@@ -1,0 +1,116 @@
+"""Send the archived web-card PNGs to the configured Discord webhook."""
+import argparse
+from contextlib import ExitStack
+from datetime import date
+import json
+import os
+from pathlib import Path
+import re
+import time
+
+from dotenv import load_dotenv
+import httpx
+
+
+def claim_issue(client, issue):
+    repo = os.environ["GITHUB_REPOSITORY"]
+    auth = {"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"}
+    response = client.post(
+        f"https://api.github.com/repos/{repo}/git/refs",
+        headers=auth,
+        json={"ref": f"refs/tags/newsletter-discord/{issue}", "sha": os.environ["GITHUB_SHA"]},
+    )
+    if response.status_code == 422:
+        ref = client.get(f"https://api.github.com/repos/{repo}/git/ref/tags/newsletter-discord/{issue}",
+                         headers=auth)
+        if ref.status_code == 200:
+            print(f"{issue}: Discord delivery already claimed")
+            return False
+    if response.status_code != 201:
+        raise RuntimeError(f"GitHub delivery claim failed (HTTP {response.status_code})")
+    return True
+
+
+def post_issue(issue_dir, public_url, webhook, *, claim=True):
+    issue = json.loads((issue_dir / "issue.json").read_text(encoding="utf-8"))
+    issue_id = date.fromisoformat(issue["issue"]).isoformat()
+    webhook_url = httpx.URL(webhook)
+    if (
+        webhook_url.scheme != "https" or webhook_url.host not in {"discord.com", "discordapp.com"}
+        or not re.fullmatch(r"/api(?:/v\d+)?/webhooks/\d+/[\w.-]+", webhook_url.path)
+        or webhook_url.username or webhook_url.password
+    ):
+        raise ValueError("DISCORD_WEBHOOK_URL must contain an official Discord webhook URL.")
+    thread = webhook_url.params.get("thread_id")
+    params = {"wait": "true"}
+    if thread and thread.isdigit():
+        params["thread_id"] = thread
+    if not issue["cards"] or len(issue["cards"]) > 5:
+        raise ValueError("An edition must contain one to five verified cards.")
+    attachments = []
+    embeds = []
+    with httpx.Client(timeout=20) as client, ExitStack() as stack:
+        for attempt in range(6):
+            result = client.get(public_url)
+            if result.is_success and issue["title"] in result.text:
+                break
+            if attempt < 5:
+                time.sleep(4)
+        else:
+            raise RuntimeError("The edition is not visible on GitHub Pages yet.")
+        files = []
+        for index, card in enumerate(issue["cards"]):
+            name = card["file"]
+            if not re.fullmatch(r"card-[1-5]\.png", name):
+                raise ValueError("Invalid card filename.")
+            path = issue_dir / name
+            if not 0 < path.stat().st_size < 8_000_000:
+                raise ValueError("Card file is missing or exceeds the upload budget.")
+            files.append((f"files[{index}]", (name, stack.enter_context(path.open("rb")), "image/png")))
+            attachments.append({"id": index, "filename": name, "description": card["title"]})
+            embeds.append({"title": card["title"], "url": f"{public_url}#work-{index + 1}",
+                           "image": {"url": f"attachment://{name}"}, "color": 0xA1373B})
+        body = {
+            "username": "SuJung Moon",
+            "content": f"**{issue['title']} | 이번 주말 뉴스레터**\n영화 {issue['movies']}편 · 서울 뮤지컬 {issue['musicals']}편\n*published by SuJung Moon*\n[뉴스레터 전체 보기](<{public_url}>)",
+            "allowed_mentions": {"parse": []},
+            "attachments": attachments, "embeds": embeds,
+        }
+        try:
+            target = client.get(webhook_url.copy_with(query=None))
+        except httpx.RequestError:
+            raise RuntimeError("Discord webhook is unreachable.") from None
+        if not target.is_success:
+            raise RuntimeError(f"Discord credential check failed (HTTP {target.status_code}).")
+        guild = target.json().get("guild_id", "@me")
+        if claim and not claim_issue(client, issue_id):
+            return
+        try:
+            result = client.post(webhook_url.copy_with(query=None), params=params,
+                                 data={"payload_json": json.dumps(body, ensure_ascii=False)}, files=files)
+        except httpx.RequestError:
+            raise RuntimeError("Discord delivery could not be confirmed. Inspect the channel before retrying.") from None
+        if not result.is_success:
+            raise RuntimeError(f"Discord delivery failed (HTTP {result.status_code}).")
+        message = result.json()
+        if not message.get("id") or len(message.get("attachments", [])) != len(files):
+            raise RuntimeError("Discord did not confirm the message and all cards.")
+        print(f"Discord message: https://discord.com/channels/{guild}/{message['channel_id']}/{message['id']}")
+        print(f"Confirmed attachments: {len(files)}")
+
+
+def main():
+    load_dotenv(".env", override=False, interpolate=False)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("issue", type=date.fromisoformat)
+    parser.add_argument("--page-base", required=True)
+    args = parser.parse_args()
+    webhook = os.getenv("DISCORD_WEBHOOK_URL")
+    if not webhook:
+        raise SystemExit("DISCORD_WEBHOOK_URL is required to publish cards.")
+    issue = args.issue.isoformat()
+    post_issue(Path("docs/editions") / issue, f"{args.page_base.rstrip('/')}/editions/{issue}/", webhook)
+
+
+if __name__ == "__main__":
+    main()

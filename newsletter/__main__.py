@@ -13,7 +13,6 @@ from .graph import run
 from .models import Heading, Notes, Prose, QUOTAS, Review, Score, Snapshot, weekend
 from .prompts import DEFAULT, STAGES, OpenAIModel, PromptSet, canonical
 from .sources import SourceError, collect_snapshot
-from .velog import Velog
 
 
 SCHEMAS = dict(zip(STAGES, (Notes, Score, Prose, Review, Heading), strict=True))
@@ -112,7 +111,7 @@ def compare(path, snapshot, model, baseline, changed, stage, preferences, region
 def cli(argv=None):
     load_dotenv(dotenv_path=Path(".env"), override=False, interpolate=False)
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=("preview", "publish", "compare"))
+    parser.add_argument("mode", choices=("preview", "compare"))
     parser.add_argument("--issue", type=date.fromisoformat)
     parser.add_argument("--snapshot", type=Path)
     parser.add_argument("--schedule", type=Path)
@@ -127,8 +126,6 @@ def cli(argv=None):
     args = parser.parse_args(argv)
     if args.mode == "compare" and not (args.stage and args.variant):
         parser.error("compare requires --stage and --variant")
-    if args.mode == "publish" and args.snapshot:
-        parser.error("publish requires fresh collection")
     if args.baseline_run and (args.mode != "compare" or not args.snapshot):
         parser.error("--baseline-run requires compare and --snapshot")
     try:
@@ -155,15 +152,8 @@ def cli(argv=None):
                 return compare(args.out, snapshot, model, baseline, changed, args.stage,
                                args.preferences, args.movie_region, args.baseline_run)
 
-            def publish(issue, title, markdown):
-                (args.out / "newsletter.md").write_text(markdown, encoding="utf-8")
-                adapter = Velog.from_environment(Path("artifacts/publish-ledger"))
-                if adapter is None:
-                    return "held", "velog_not_configured"
-                return adapter(issue, title, markdown)
-
             state = run(snapshot, model, baseline, mode=args.mode, preferences=args.preferences,
-                        region=args.movie_region, publisher=publish)
+                        region=args.movie_region)
             save(args.out, state, args.model, baseline, snapshot, args.preferences, args.movie_region)
             if state["outcome"] in {"held", "unknown"}:
                 print(f"{state['outcome']}: {state.get('reason', '')}")

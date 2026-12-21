@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 import httpx
 
 from newsletter.__main__ import compare
+from newsletter.discord import image_names
 from newsletter.graph import run
 from newsletter.models import Candidate, Evidence, Heading, Notes, Prose, Review, Score, Snapshot
 from newsletter.prompts import PromptSet, STAGES
@@ -61,6 +62,13 @@ class Model:
 
 
 class NewsletterTests(unittest.TestCase):
+    def test_discord_embedded_images_are_delivery_evidence(self):
+        message = {"attachments": [{"filename": "card-1.png"}], "embeds": [
+            {"image": {"url": "https://cdn.discordapp.com/attachments/123/456/card-2.png?ex=example"}},
+            {"image": {"url": "attachment://card-3.png"}},
+        ]}
+        self.assertEqual({"card-1.png", "card-2.png", "card-3.png"}, image_names(message))
+
     def test_quality_breakdown_overrides_inconsistent_reported_total(self):
         score = Score(quality=45, preference=7, reason="근거", evidence_ids=["a"], quality_breakdown={
             "theme_and_structure": 20, "direction_performance_music": 12, "originality": 5,

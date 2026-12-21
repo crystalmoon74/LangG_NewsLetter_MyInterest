@@ -7,9 +7,20 @@ import os
 from pathlib import Path
 import re
 import time
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 import httpx
+
+
+def image_names(message):
+    names = {item.get("filename") for item in message.get("attachments", [])}
+    for embed in message.get("embeds", []):
+        url = embed.get("image", {}).get("url")
+        if url:
+            parsed = urlsplit(url)
+            names.add(parsed.netloc if parsed.scheme == "attachment" else parsed.path.rsplit("/", 1)[-1])
+    return names
 
 
 def claim_issue(client, issue):
@@ -93,10 +104,21 @@ def post_issue(issue_dir, public_url, webhook, *, claim=True):
         if not result.is_success:
             raise RuntimeError(f"Discord delivery failed (HTTP {result.status_code}).")
         message = result.json()
-        if not message.get("id") or len(message.get("attachments", [])) != len(files):
-            raise RuntimeError("Discord did not confirm the message and all cards.")
-        print(f"Discord message: https://discord.com/channels/{guild}/{message['channel_id']}/{message['id']}")
-        print(f"Confirmed attachments: {len(files)}")
+        message_id = message.get("id")
+        if not message_id:
+            raise RuntimeError("Discord did not return a message ID.")
+        print(f"Discord message: https://discord.com/channels/{guild}/{message['channel_id']}/{message_id}")
+        expected = {entry["filename"] for entry in attachments}
+        if not expected <= image_names(message):
+            message_url = webhook_url.copy_with(path=f"{webhook_url.path}/messages/{message_id}", query=None)
+            thread_params = {"thread_id": thread} if thread and thread.isdigit() else {}
+            try:
+                receipt = client.get(message_url, params=thread_params)
+            except httpx.RequestError:
+                raise RuntimeError("Could not confirm the card images. The message was already created.") from None
+            if not receipt.is_success or not expected <= image_names(receipt.json()):
+                raise RuntimeError("Could not confirm every card image. The message was already created.")
+        print(f"Confirmed card images: {len(expected)}")
 
 
 def main():

@@ -16,6 +16,10 @@ on:
         description: Compare selection prompts without publishing
         type: boolean
         default: false
+      render_preview:
+        description: Create Pages and Discord preview files without publishing
+        type: boolean
+        default: false
 
 concurrency:
   group: weekend-newsletter
@@ -48,8 +52,9 @@ jobs:
           NEWSLETTER_PREFERENCES: ${{ vars.NEWSLETTER_PREFERENCES }}
           NEWSLETTER_MOVIE_REGION: ${{ vars.NEWSLETTER_MOVIE_REGION }}
           ISSUE: ${{ inputs.issue }}
-          PUBLISH: ${{ !inputs.compare_select && (github.event_name == 'schedule' || inputs.publish) }}
+          PUBLISH: ${{ !inputs.compare_select && !inputs.render_preview && (github.event_name == 'schedule' || inputs.publish) }}
           COMPARE: ${{ inputs.compare_select }}
+          RENDER_PREVIEW: ${{ inputs.render_preview }}
         shell: bash
         run: |
           set -euo pipefail
@@ -65,11 +70,18 @@ jobs:
               python -m newsletter compare --snapshot artifacts/snapshot.json --baseline-run artifacts/run.json \
                 --stage select --variant variants/select-general.md --out artifacts/compare-select
             fi
-            if [[ "$PUBLISH" == true ]]; then
+            if [[ "$PUBLISH" == true || "$RENDER_PREVIEW" == true ]]; then
               python -m pip install -r requirements-publish.txt
               sudo apt-get update -qq
               sudo apt-get install -y -qq fonts-noto-cjk
               python -m playwright install --with-deps chromium
+            fi
+            if [[ "$RENDER_PREVIEW" == true ]]; then
+              cp -a docs artifacts/pages
+              python -m newsletter.pages --run artifacts/run.json --docs artifacts/pages
+              python -m newsletter.discord "$issue_date" --page-base "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/" --docs artifacts/pages --preview artifacts/discord-preview.json
+            fi
+            if [[ "$PUBLISH" == true ]]; then
               python -m newsletter.pages --run artifacts/run.json
               git config user.name 'github-actions[bot]'
               git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

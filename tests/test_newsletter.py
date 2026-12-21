@@ -11,6 +11,7 @@ from newsletter.__main__ import compare
 from newsletter.discord import image_names
 from newsletter.graph import run
 from newsletter.models import Candidate, Evidence, Heading, Notes, Prose, Review, Score, Snapshot
+from newsletter.official_schedules import OfficialSchedules, parse_kobis_schedule, weekday_times
 from newsletter.prompts import PromptSet, STAGES
 from newsletter.sources import Sources, dated_performances
 from newsletter.velog import Velog
@@ -62,6 +63,42 @@ class Model:
 
 
 class NewsletterTests(unittest.TestCase):
+    def test_official_cinema_rows_require_a_start_time_and_requested_date(self):
+        day = date(2027, 1, 2)
+        rows = [
+            {"movieCd": "20250808", "movieNm": "영화", "scrnNm": "1관", "showTm": "1430"},
+            {"movieCd": "20250808", "movieNm": "영화", "scrnNm": "1관", "showTm": "2400"},
+            {"movieCd": "20250808", "movieNm": "영화", "scrnNm": "2관", "showTm": "1800", "showDt": "20270103"},
+        ]
+        session, = parse_kobis_schedule(rows, day, "영화관")["kobis:20250808"]
+        self.assertEqual((day, "14:30", "영화관 1관"), (session.day, session.time.strftime("%H:%M"), session.venue))
+        rows[0]["showTm"] = "1430, 1850, 2505"
+        sunday = date(2027, 1, 3)
+        sessions = parse_kobis_schedule(rows[:1], day, "영화관", (day, sunday))["kobis:20250808"]
+        self.assertEqual([(day, "14:30"), (day, "18:50"), (sunday, "01:05")],
+                         [(s.day, s.time.strftime("%H:%M")) for s in sessions])
+
+    def test_open_ticket_window_and_kopis_guidance_must_agree(self):
+        content = """<p>1차 티켓오픈 공연 기간 : 2026년 12월 3일 ~ 2027년 1월 10일</p>
+            <p>공연 시간: 토, 일, 공휴일 14시, 19시ㅣ일 14시</p>
+            <p>1/3 공연 취소</p><p>[연출] 김동연 [음악감독] 김문정</p>"""
+        def respond(request):
+            if request.url.path == "/robots.txt":
+                return httpx.Response(404)
+            return httpx.Response(200, text=content)
+        saturday, sunday = date(2027,1,2), date(2027,1,3)
+        self.assertEqual({"14:00"}, {item.strftime("%H:%M") for item in
+                         weekday_times("토, 일, 공휴일 14시, 19시ㅣ일 14시", sunday)})
+        with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+            source = OfficialSchedules(client, [])
+            result = source.musical("PF302677", (saturday, sunday), "GS아트센터",
+                                    "토요일(14:00,19:00), 일요일(14:00)")
+            self.assertEqual([(saturday, "14:00"), (saturday, "19:00")],
+                             [(r.day, r.time.strftime("%H:%M")) for r in result["sessions"]])
+            later = source.musical("PF302677", (date(2027,1,16), date(2027,1,17)), "GS아트센터",
+                                   "토요일(14:00,19:00), 일요일(14:00)")
+            self.assertEqual([], later["sessions"])
+
     def test_discord_embedded_images_are_delivery_evidence(self):
         message = {"attachments": [{"filename": "card-1.png"}], "embeds": [
             {"image": {"url": "https://cdn.discordapp.com/attachments/123/456/card-2.png?ex=example"}},
@@ -150,7 +187,8 @@ class NewsletterTests(unittest.TestCase):
                 self.assertEqual("Bearer demo-tmdb", request.headers["authorization"])
                 return httpx.Response(200, json={"results": [{"title": "영화", "release_date": "2026-01-01", "id": 42}]})
             if path == "/3/movie/42":
-                return httpx.Response(200, json={"overview": "영화 줄거리"})
+                return httpx.Response(200, json={"overview": "영화 줄거리",
+                                                 "credits": {"crew": [{"job": "Director", "name": "감독"}]}})
             if path.endswith("/boxoffice"):
                 return httpx.Response(200, text="<boxofs><boxof><mt20id>PF01</mt20id><rnum>2</rnum></boxof></boxofs>")
             if path.endswith("/pblprfr"):

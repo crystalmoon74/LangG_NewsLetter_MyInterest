@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from .models import Candidate, Evidence, Screening, Snapshot, weekend
+from .official_schedules import OfficialSchedules
 
 
 class SourceError(RuntimeError):
@@ -98,10 +99,11 @@ class Sources:
                         {"service": os.environ["KOPIS_API_KEY"], **params},
                         xml_root="boxofs" if endpoint == "boxoffice" else "dbs")
 
-    def films(self, issue, supplement):
+    def films(self, issue, supplement, schedules=None):
         counts = {}
+        last_complete_day = min(issue, datetime.now(ZoneInfo("Asia/Seoul")).date())
         for offset in range(1, 8):
-            day = issue - timedelta(days=offset)
+            day = last_complete_day - timedelta(days=offset)
             rows = self.kobis("boxoffice/searchDailyBoxOfficeList", targetDt=day.strftime("%Y%m%d"))
             for row in rows["boxOfficeResult"]["dailyBoxOfficeList"]:
                 code = row["movieCd"]
@@ -109,6 +111,9 @@ class Sources:
         for work_id in supplement:
             if work_id.startswith("kobis:"):
                 counts.setdefault(work_id.split(":", 1)[1], None)
+        schedules = schedules or {}
+        for work_id in schedules:
+            counts.setdefault(work_id.split(":", 1)[1], None)
 
         for code, viewers in counts.items():
             item = self.kobis("movie/searchMovieInfo", movieCd=code)["movieInfoResult"]["movieInfo"]
@@ -124,24 +129,42 @@ class Sources:
             english = item.get("movieNmEn", "")
             override = supplement.get(work_id, {}).get("tmdb_id")
             tmdb_id = override
+            allow_year_mismatch = False
             if not tmdb_id:
-                results = self.tmdb("search/movie", query=title, language="ko-KR").get("results", [])
+                results = self.tmdb("search/movie", query=title.strip(), language="ko-KR").get("results", [])
                 matches = []
+                exact = []
+                wanted = {normalized(title), normalized(english)} - {""}
                 for hit in results:
                     hit_year = (hit.get("release_date") or "")[:4]
                     titles = {normalized(hit.get(key) or "") for key in ("title", "original_title")}
-                    if year and hit_year == year and (titles & ({normalized(title), normalized(english)} - {""})):
-                        matches.append(hit["id"])
+                    if titles & wanted:
+                        exact.append(hit["id"])
+                        if year and hit_year == year:
+                            matches.append(hit["id"])
+                if not exact and english and normalized(english) != normalized(title):
+                    results = self.tmdb("search/movie", query=english, language="ko-KR").get("results", [])
+                    exact = [hit["id"] for hit in results if wanted.intersection(
+                        normalized(hit.get(key) or "") for key in ("title", "original_title"))]
+                    matches = [hit["id"] for hit in results if hit["id"] in exact
+                               and year and (hit.get("release_date") or "")[:4] == year]
                 if len(matches) == 1:
                     tmdb_id = matches[0]
+                elif not matches and len(exact) == 1:
+                    tmdb_id = exact[0]
+                    allow_year_mismatch = True
             if tmdb_id:
                 tmdb = self.tmdb(f"movie/{int(tmdb_id)}", language="ko-KR", append_to_response="credits")
                 credits = tmdb.get("credits", {})
                 tmdb_directors = [p["name"] for p in credits.get("crew", []) if p.get("job") == "Director"]
-                known_directors = {normalized(p.get("peopleNmEn", "")) for p in item.get("directors", [])} - {""}
-                found_directors = {normalized(person) for person in tmdb_directors}
-                if override or not known_directors or known_directors & found_directors:
+                known_directors = {normalized(p.get(key) or "") for p in item.get("directors", [])
+                                   for key in ("peopleNmEn", "peopleNm")} - {""}
+                found_directors = {normalized(p.get(key) or "") for p in credits.get("crew", [])
+                                   if p.get("job") == "Director" for key in ("name", "original_name")} - {""}
+                if override or known_directors & found_directors or (not known_directors and not allow_year_mismatch):
                     synopsis = tmdb.get("overview") or ""
+                    if not synopsis:
+                        synopsis = self.tmdb(f"movie/{int(tmdb_id)}", language="en-US").get("overview") or ""
                     poster_path = tmdb.get("poster_path")
                     director = director or ", ".join(tmdb_directors)
                     cast = cast or [p["name"] for p in credits.get("cast", [])[:8]]
@@ -151,14 +174,15 @@ class Sources:
                     }))
             yield Candidate(id=work_id, kind="movie", title=title, synopsis=synopsis,
                             director=director, cast=cast, audience=viewers, evidence=evidence,
-                            poster_path=poster_path)
+                            poster_path=poster_path, sessions=schedules.get(work_id, []))
 
-    def musicals(self, issue):
+    def musicals(self, issue, official=None):
         start, end = weekend(issue)
         f = lambda day: day.strftime("%Y%m%d")
         filters = {"shcate": "GGGA", "signgucode": "11"}
-        sales = self.kopis("boxoffice", stdate=f(issue - timedelta(days=7)),
-                           eddate=f(issue - timedelta(days=1)), catecode="GGGA", area="11")
+        sales_end = min(issue, datetime.now(ZoneInfo("Asia/Seoul")).date())
+        sales = self.kopis("boxoffice", stdate=f(sales_end - timedelta(days=7)),
+                           eddate=f(sales_end - timedelta(days=1)), catecode="GGGA", area="11")
         audience = {}
         for row in sales.findall("boxof"):
             rank = row.findtext("rnum", "")
@@ -194,9 +218,13 @@ class Sources:
                         if code in audience else None
                     ),
                 })
-                sessions = dated_performances(start, end, item.findtext("fcltynm", "").strip(), evidence)
-                yield Candidate(id=work_id, kind="musical", title=title, synopsis=synopsis,
-                                director=director.group(1).strip() if director else "",
+                venue = item.findtext("fcltynm", "").strip()
+                sessions = dated_performances(start, end, venue, evidence)
+                source = official.musical(code, (start, end), venue, schedule) if official and venue else {}
+                sessions = source.get("sessions", sessions)
+                evidence.extend(source.get("evidence", []))
+                yield Candidate(id=work_id, kind="musical", title=title, synopsis=source.get("synopsis", synopsis),
+                                director=source.get("director", director.group(1).strip() if director else ""),
                                 cast=names(cast), audience=audience.get(code), evidence=evidence,
                                 sessions=sessions)
             if len(rows.findall("db")) < 100:
@@ -229,8 +257,9 @@ def collect_snapshot(issue, supplement):
     source_status = dict.fromkeys(("KOBIS", "TMDB", "KOPIS"), "ok")
     with httpx.Client(timeout=15) as client:
         adapter = Sources(client)
-        films = list(adapter.films(issue, supplement))
-        shows = list(adapter.musicals(issue))
+        official = OfficialSchedules(client, adapter.raw)
+        films = list(adapter.films(issue, supplement, official.films(weekend(issue))))
+        shows = list(adapter.musicals(issue, official))
         for source in ("KOBIS", "TMDB", "KOPIS"):
             if not any(entry["source"] == source for entry in adapter.raw):
                 source_status[source] = "no_response"

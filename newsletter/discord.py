@@ -42,6 +42,25 @@ def claim_issue(client, issue):
     return True
 
 
+def webhook_payload(issue, public_url):
+    if not issue["cards"] or len(issue["cards"]) > 5:
+        raise ValueError("An edition must contain one to five verified cards.")
+    attachments, embeds = [], []
+    for index, card in enumerate(issue["cards"]):
+        name = card["file"]
+        if not re.fullmatch(r"card-[1-5]\.png", name):
+            raise ValueError("Invalid card filename.")
+        attachments.append({"id": index, "filename": name, "description": card["title"]})
+        embeds.append({"title": card["title"], "url": f"{public_url}#work-{index + 1}",
+                       "image": {"url": f"attachment://{name}"}, "color": 0xA1373B})
+    return {
+        "username": "SuJung Moon",
+        "content": f"**{issue['title']} | 이번 주말 뉴스레터**\n영화 {issue['movies']}편 · 서울 뮤지컬 {issue['musicals']}편\n*published by SuJung Moon*\n[뉴스레터 전체 보기](<{public_url}>)",
+        "allowed_mentions": {"parse": []},
+        "attachments": attachments, "embeds": embeds,
+    }
+
+
 def post_issue(issue_dir, public_url, webhook, *, claim=True):
     issue = json.loads((issue_dir / "issue.json").read_text(encoding="utf-8"))
     issue_id = date.fromisoformat(issue["issue"]).isoformat()
@@ -56,10 +75,7 @@ def post_issue(issue_dir, public_url, webhook, *, claim=True):
     params = {"wait": "true"}
     if thread and thread.isdigit():
         params["thread_id"] = thread
-    if not issue["cards"] or len(issue["cards"]) > 5:
-        raise ValueError("An edition must contain one to five verified cards.")
-    attachments = []
-    embeds = []
+    body = webhook_payload(issue, public_url)
     with httpx.Client(timeout=20) as client, ExitStack() as stack:
         for attempt in range(6):
             result = client.get(public_url)
@@ -70,23 +86,13 @@ def post_issue(issue_dir, public_url, webhook, *, claim=True):
         else:
             raise RuntimeError("The edition is not visible on GitHub Pages yet.")
         files = []
-        for index, card in enumerate(issue["cards"]):
-            name = card["file"]
-            if not re.fullmatch(r"card-[1-5]\.png", name):
-                raise ValueError("Invalid card filename.")
+        for entry in body["attachments"]:
+            name = entry["filename"]
+            index = entry["id"]
             path = issue_dir / name
             if not 0 < path.stat().st_size < 8_000_000:
                 raise ValueError("Card file is missing or exceeds the upload budget.")
             files.append((f"files[{index}]", (name, stack.enter_context(path.open("rb")), "image/png")))
-            attachments.append({"id": index, "filename": name, "description": card["title"]})
-            embeds.append({"title": card["title"], "url": f"{public_url}#work-{index + 1}",
-                           "image": {"url": f"attachment://{name}"}, "color": 0xA1373B})
-        body = {
-            "username": "SuJung Moon",
-            "content": f"**{issue['title']} | 이번 주말 뉴스레터**\n영화 {issue['movies']}편 · 서울 뮤지컬 {issue['musicals']}편\n*published by SuJung Moon*\n[뉴스레터 전체 보기](<{public_url}>)",
-            "allowed_mentions": {"parse": []},
-            "attachments": attachments, "embeds": embeds,
-        }
         try:
             target = client.get(webhook_url.copy_with(query=None))
         except httpx.RequestError:
@@ -108,7 +114,7 @@ def post_issue(issue_dir, public_url, webhook, *, claim=True):
         if not message_id:
             raise RuntimeError("Discord did not return a message ID.")
         print(f"Discord message: https://discord.com/channels/{guild}/{message['channel_id']}/{message_id}")
-        expected = {entry["filename"] for entry in attachments}
+        expected = {entry["filename"] for entry in body["attachments"]}
         if not expected <= image_names(message):
             message_url = webhook_url.copy_with(path=f"{webhook_url.path}/messages/{message_id}", query=None)
             thread_params = {"thread_id": thread} if thread and thread.isdigit() else {}
@@ -126,12 +132,25 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("issue", type=date.fromisoformat)
     parser.add_argument("--page-base", required=True)
+    parser.add_argument("--docs", type=Path, default=Path("docs"))
+    parser.add_argument("--preview", type=Path)
     args = parser.parse_args()
+    issue = args.issue.isoformat()
+    edition = args.docs / "editions" / issue
+    public_url = f"{args.page_base.rstrip('/')}/editions/{issue}/"
+    if args.preview:
+        metadata = json.loads((edition / "issue.json").read_text(encoding="utf-8"))
+        body = webhook_payload(metadata, public_url)
+        for item in body["attachments"]:
+            if not (edition / item["filename"]).is_file():
+                raise SystemExit("A preview card is missing.")
+        args.preview.write_text(json.dumps(body, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"Discord preview: {len(body['attachments'])} cards, webhook calls: 0.")
+        return
     webhook = os.getenv("DISCORD_WEBHOOK_URL")
     if not webhook:
         raise SystemExit("DISCORD_WEBHOOK_URL is required to publish cards.")
-    issue = args.issue.isoformat()
-    post_issue(Path("docs/editions") / issue, f"{args.page_base.rstrip('/')}/editions/{issue}/", webhook)
+    post_issue(edition, public_url, webhook)
 
 
 if __name__ == "__main__":

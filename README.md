@@ -70,6 +70,8 @@ python -m newsletter compare --snapshot artifacts/preview/snapshot.json --stage 
 
 `DISCORD_WEBHOOK_URL`과 수집·모델 API 키는 저장소의 Actions Secrets에 등록합니다. 수동 실행에서 `publish`는 기본적으로 꺼져 있습니다. `compare_select`는 두 프롬프트를 비교하는 미리보기 모드입니다. 공개 발행을 선택하면 Pages 배포 후 검증된 발행호 링크와 카드 이미지를 Discord에 한 번 보냅니다. GitHub 태그가 해당 회차의 중복 전송을 방지합니다.
 
-일정 보강은 `schedules/YYYY-MM-DD.json`을 사용합니다. 확인한 회차와 검수 통과작이 부족하면 실행이 보류됩니다. 포스터는 일치가 확인된 TMDB 영화에 한해 사용하며, 이미지가 없는 작품도 텍스트 카드로 표시합니다.
+공식 회차는 매회 자동 수집합니다. 영화는 KOBIS 상영스케줄에 공개된 서울 주요 8개 극장의 날짜별 시각을 사용합니다. 뮤지컬은 KOPIS 상세의 날짜가 명시된 회차, LG아트센터의 날짜별 예매 달력, 예매 기간이 명시된 티켓링크 공지와 KOPIS 시간이 일치하는 회차를 사용합니다. 공연장별 연동은 코드의 지원 범위에 따릅니다. `schedules/YYYY-MM-DD.json`은 선택 보강용입니다. 확인된 회차와 검수 통과작이 부족하면 발행을 보류합니다. 포스터는 일치가 확인된 TMDB 영화에 한해 사용합니다.
+
+**Run workflow**에서 `issue=2026-12-28`과 `render_preview=true`를 지정하면 1월 2~3일호의 웹 미리보기, 카드 PNG, Discord 전송 형식 JSON을 Actions 산출물로 받습니다. 이 실행은 공개 Pages 배포와 Discord 호출을 건너뜁니다. 발행일 전에 실행한 미리보기의 관객·예매 점수는 수집일 이전에 공개된 자료를 사용합니다.
 
 [GitHub Pages 사이트](https://crystalmoon74.github.io/LangG_NewsLetter_MyInterest/) · [Discord 웹훅 문서](https://docs.discord.com/developers/resources/webhook#execute-webhook)

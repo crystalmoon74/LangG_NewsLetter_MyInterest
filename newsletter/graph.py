@@ -146,6 +146,7 @@ def build_graph(model, prompts, *, preferences="", region="", publisher=None):
             issues = []
             if prose:
                 allowed = {entry["id"] for entry in work["evidence"]}
+                allowed.update(session["evidence"]["id"] for session in work["sessions"])
                 cited = set(prose["synopsis_evidence"] + prose["recommendation_evidence"])
                 if not cited <= allowed:
                     issues.append("unknown_evidence_id")

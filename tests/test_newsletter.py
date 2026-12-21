@@ -130,6 +130,24 @@ class NewsletterTests(unittest.TestCase):
         self.assertIn("movie-2", state["approved"])
         self.assertNotIn("movie-0", state["approved"])
 
+    def test_review_accepts_a_citation_to_the_works_official_session(self):
+        data = snapshot()
+        work = data.candidates[0]
+        work.sessions[0].evidence = Evidence(id="movie-0:session", url="https://example.org/schedule",
+                                             field="공식 회차", text="12월 26일 15:00")
+
+        class ModelWithSessionCitation(Model):
+            def __call__(self, stage, prompt, data, schema):
+                result = super().__call__(stage, prompt, data, schema)
+                if stage == "summarize" and data["work"]["id"] == "movie-0":
+                    result.recommendation_evidence.append("movie-0:session")
+                return result
+
+        state = run(data, ModelWithSessionCitation(), PromptSet())
+        review = next(row for row in state["review_log"] if row["id"] == "movie-0")
+        self.assertEqual("approved", review["decision"])
+        self.assertIn("movie-0", state["approved"])
+
     def test_does_not_publish_when_movie_schedule_missing(self):
         data = snapshot()
         for work in data.candidates:

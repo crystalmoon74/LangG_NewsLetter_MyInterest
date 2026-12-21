@@ -12,6 +12,10 @@ on:
         description: Publish Pages and send the edition to Discord
         type: boolean
         default: false
+      pages_only:
+        description: Deploy Pages without sending to Discord
+        type: boolean
+        default: false
       compare_select:
         description: Compare selection prompts without publishing
         type: boolean
@@ -52,7 +56,7 @@ jobs:
           NEWSLETTER_PREFERENCES: ${{ vars.NEWSLETTER_PREFERENCES }}
           NEWSLETTER_MOVIE_REGION: ${{ vars.NEWSLETTER_MOVIE_REGION }}
           ISSUE: ${{ inputs.issue }}
-          PUBLISH: ${{ !inputs.compare_select && !inputs.render_preview && (github.event_name == 'schedule' || inputs.publish) }}
+          PUBLISH: ${{ !inputs.compare_select && !inputs.render_preview && (github.event_name == 'schedule' || inputs.publish || inputs.pages_only) }}
           COMPARE: ${{ inputs.compare_select }}
           RENDER_PREVIEW: ${{ inputs.render_preview }}
         shell: bash
@@ -125,6 +129,7 @@ jobs:
         uses: actions/deploy-pages@v4
 
   discord:
+    if: ${{ !inputs.pages_only }}
     needs: [prepare, pages]
     runs-on: ubuntu-latest
     permissions:

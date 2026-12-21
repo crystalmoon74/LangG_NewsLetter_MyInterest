@@ -6,17 +6,17 @@
   "cards": [
     {
       "file": "card-1.png",
-      "title": "글로리아!",
+      "title": "어벤져스: 둠스데이",
       "kind": "movie"
     },
     {
       "file": "card-2.png",
-      "title": "메밀꽃, 운수 좋은 날, 그리고 봄봄",
+      "title": "듄: 파트 3",
       "kind": "movie"
     },
     {
       "file": "card-3.png",
-      "title": "집에서 온 소식",
+      "title": "소매치기",
       "kind": "movie"
     },
     {
@@ -26,8 +26,12 @@
     },
     {
       "file": "card-5.png",
-      "title": "레베카",
+      "title": "미세스 다웃파이어",
       "kind": "musical"
     }
-  ]
+  ],
+  "heading": {
+    "title": "2026년 12월 마지막 주말 영화와 뮤지컬 소식",
+    "introduction": "2026년 12월 26일부터 27일까지 주말 동안 총 3편의 영화와 2편의 뮤지컬이 관람객을 기다립니다. 다양한 장르의 작품들이 연말 분위기를 더욱 풍성하게 만들어 줄 예정입니다."
+  }
 }

@@ -104,4 +104,14 @@ flowchart TD
 
 공연장 및 예매처 연동 범위가 제한적이어서, 날짜별 회차를 공개하는 공연장을 추가하면 후보 누락을 줄일 수 있다. 발행 직전 일정 변경이나 매진은 원문에서 확인할 수 있도록 카드에 공식 일정 링크를 제공한다.
 
+## 제출 파일
+
+경로는 저장소 루트 기준이다.
+
+| 과제 예시 | 이 저장소의 경로 |
+| --- | --- |
+| `newsletter.py` · 에이전트 전체 코드 | [newsletter/](newsletter/) 패키지. 실행 진입점은 [newsletter/\_\_main\_\_.py](newsletter/__main__.py), LangGraph 정의는 [newsletter/graph.py](newsletter/graph.py)다. |
+| `requirements.txt` · 의존성 목록 | [requirements.txt](requirements.txt). 웹 화면과 카드 이미지를 생성할 때 쓰는 별도 의존성은 [requirements-publish.txt](requirements-publish.txt)에 있다. |
+| `REPORT.md` · 프로젝트 보고서 | [REPORT.md](REPORT.md) |
+
 [제출용 GitHub 저장소](https://github.com/crystalmoon74/LangG_NewsLetter_MyInterest) · [보고서 작성과 제출 가이드](https://github.com/crystalmoon74/TSummary_2/blob/70dcca06786ee1e1020de3563b4fbc0411dac345/%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8%20%ED%8C%80%20%EA%BE%B8%EB%A6%AC%EA%B8%B0/%EB%89%B4%EC%8A%A4%EB%A0%88%ED%84%B0%20%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8%20%EB%A7%8C%EB%93%A4%EA%B8%B0/%EB%89%B4%EC%8A%A4%EB%A0%88%ED%84%B0%20%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8%20%EB%A7%8C%EB%93%A4%EA%B8%B0%20%5B%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8%5D.ipynb)

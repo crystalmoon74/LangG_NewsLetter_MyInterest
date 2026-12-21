@@ -4,6 +4,16 @@
 
 KOBIS, TMDB, KOPIS 자료를 수집해 영화 3편과 서울 뮤지컬 2편을 선별하는 LangGraph 프로젝트입니다. 공유 상태, 작품별 `Send` 작성, 재검수 1회, 차순위 대체, 미리보기와 발행 분기를 사용합니다. [설계](PRD.md) · [제출 보고서](REPORT.md)
 
+## 제출 파일
+
+경로는 저장소 루트 기준입니다.
+
+| 과제 예시 | 이 저장소의 경로 |
+| --- | --- |
+| `newsletter.py` · 에이전트 전체 코드 | [newsletter/](newsletter/) 패키지. 실행 진입점은 [newsletter/\_\_main\_\_.py](newsletter/__main__.py), LangGraph 정의는 [newsletter/graph.py](newsletter/graph.py)입니다. |
+| `requirements.txt` · 의존성 목록 | [requirements.txt](requirements.txt). 웹 화면과 카드 이미지를 생성할 때 쓰는 별도 의존성은 [requirements-publish.txt](requirements-publish.txt)에 있습니다. |
+| `REPORT.md` · 프로젝트 보고서 | [REPORT.md](REPORT.md) |
+
 ## 수집 소스
 
 | 소스 | 간단 설명 | 뉴스레터에서 쓰는 자료 |

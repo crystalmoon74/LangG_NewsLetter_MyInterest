@@ -2,6 +2,16 @@
 
 [공개 뉴스레터 보기 (GitHub Pages)](https://crystalmoon74.github.io/LangG_NewsLetter_MyInterest/)
 
+## 제출 파일
+
+경로는 저장소 루트 기준이다.
+
+| 과제 예시 | 이 저장소의 경로 |
+| --- | --- |
+| `newsletter.py` · 에이전트 전체 코드 | [newsletter/](newsletter/) 패키지. 실행 진입점은 [newsletter/\_\_main\_\_.py](newsletter/__main__.py), LangGraph 정의는 [newsletter/graph.py](newsletter/graph.py)다. |
+| `requirements.txt` · 의존성 목록 | [requirements.txt](requirements.txt). 웹 화면과 카드 이미지를 생성할 때 쓰는 별도 의존성은 [requirements-publish.txt](requirements-publish.txt)에 있다. |
+| `REPORT.md` · 프로젝트 보고서 | [REPORT.md](REPORT.md) |
+
 ## 1. 분야와 독자
 
 주말에 극장 영화와 서울 뮤지컬을 고를 때 작품 정보, 평점, 상영 및 공연 회차를 여러 사이트에서 대조해야 한다. 주말 문화생활을 계획하는 나와 구독자가 작품의 매력을 비교하고 실제 관람할 회차까지 찾을 수 있도록 이 주제를 골랐다. 매주 월요일 오전 7시(한국 시간)에 영화 3편과 뮤지컬 2편을 목표로 GitHub Pages와 Discord에 발행한다.
@@ -103,15 +113,5 @@ flowchart TD
 가장 공들인 부분은 작품이 상영 또는 공연 중이라는 정보와 해당 주말에 관람 가능한 정확한 회차를 구분하는 일이었다. 영화는 KOBIS의 날짜별 극장 회차까지 내려가야 했고, 뮤지컬은 반복 요일 안내를 날짜별 달력이나 정해진 티켓 판매 기간과 대조해야 했다. 1월호에서 수집된 87편 중 81편이 자격 검사를 통과하지 못했다. 수집 건수보다 근거가 있는 관람 정보를 우선한 결과다.
 
 공연장 및 예매처 연동 범위가 제한적이어서, 날짜별 회차를 공개하는 공연장을 추가하면 후보 누락을 줄일 수 있다. 발행 직전 일정 변경이나 매진은 원문에서 확인할 수 있도록 카드에 공식 일정 링크를 제공한다.
-
-## 제출 파일
-
-경로는 저장소 루트 기준이다.
-
-| 과제 예시 | 이 저장소의 경로 |
-| --- | --- |
-| `newsletter.py` · 에이전트 전체 코드 | [newsletter/](newsletter/) 패키지. 실행 진입점은 [newsletter/\_\_main\_\_.py](newsletter/__main__.py), LangGraph 정의는 [newsletter/graph.py](newsletter/graph.py)다. |
-| `requirements.txt` · 의존성 목록 | [requirements.txt](requirements.txt). 웹 화면과 카드 이미지를 생성할 때 쓰는 별도 의존성은 [requirements-publish.txt](requirements-publish.txt)에 있다. |
-| `REPORT.md` · 프로젝트 보고서 | [REPORT.md](REPORT.md) |
 
 [제출용 GitHub 저장소](https://github.com/crystalmoon74/LangG_NewsLetter_MyInterest) · [보고서 작성과 제출 가이드](https://github.com/crystalmoon74/TSummary_2/blob/70dcca06786ee1e1020de3563b4fbc0411dac345/%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8%20%ED%8C%80%20%EA%BE%B8%EB%A6%AC%EA%B8%B0/%EB%89%B4%EC%8A%A4%EB%A0%88%ED%84%B0%20%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8%20%EB%A7%8C%EB%93%A4%EA%B8%B0/%EB%89%B4%EC%8A%A4%EB%A0%88%ED%84%B0%20%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8%20%EB%A7%8C%EB%93%A4%EA%B8%B0%20%5B%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8%5D.ipynb)

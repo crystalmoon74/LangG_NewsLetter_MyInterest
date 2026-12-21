@@ -1,0 +1,274 @@
+{
+  "issue": "2026-12-21",
+  "works": {
+    "kobis:20149796": {
+      "tmdb_id": 287336,
+      "synopsis": "이효석의 메밀꽃 필 무렵, 현진건의 운수 좋은 날, 김유정의 봄·봄을 각각 애니메이션으로 옮긴 옴니버스다.",
+      "evidence": [
+        {
+          "id": "kobis:20149796:program",
+          "url": "https://www.koreafilm.or.kr/movie/PM_006223",
+          "field": "작품 소개",
+          "text": "한국 근대 단편소설 세 편을 애니메이션 옴니버스로 구성한다. 메밀꽃 필 무렵은 장돌뱅이 허생원, 운수 좋은 날은 인력거꾼 김첨지의 이야기를 다룬다."
+        }
+      ],
+      "revival": {
+        "id": "kobis:20149796:revival",
+        "url": "https://www.koreafilm.or.kr/cinematheque/programs/PI_01679",
+        "field": "특별전 재상영",
+        "text": "2014년 작품으로 한국영상자료원 안재훈 감독 특별전에서 다시 상영되며, 12월 26일 상영 뒤 시네토크가 열린다."
+      },
+      "sessions": [
+        {
+          "day": "2026-12-26",
+          "time": "18:30",
+          "venue": "시네마테크KOFA 2관",
+          "region": "서울특별시",
+          "evidence": {
+            "id": "kobis:20149796:session-26-18:30",
+            "url": "https://www.koreafilm.or.kr/cinematheque/schedule",
+            "field": "공식 상영·공연 회차",
+            "text": "메밀꽃, 운수 좋은 날, 그리고 봄봄 2026년 12월 26일 18:30, 시네마테크KOFA 2관"
+          }
+        }
+      ]
+    },
+    "kobis:20161322": {
+      "tmdb_id": 86814,
+      "synopsis": "샹탈 아커만은 벨기에의 어머니가 뉴욕의 자신에게 보낸 편지를 읽는다. 편지 낭독은 뉴욕의 거리와 지하철 풍경, 도시의 소리와 교차한다.",
+      "cast": [
+        "샹탈 아커만(낭독)"
+      ],
+      "evidence": [
+        {
+          "id": "kobis:20161322:form",
+          "url": "https://www.criterion.com/films/20978-news-from-home",
+          "field": "제작 형식",
+          "text": "어머니의 편지 낭독과 뉴욕의 풍경을 결합한다. 롱테이크와 반복으로 떨어져 사는 경험을 탐구한다."
+        },
+        {
+          "id": "kobis:20161322:cast-credit",
+          "url": "https://chantalakerman.foundation/works/news-from-home/",
+          "field": "출연 및 소개",
+          "text": "출연은 샹탈 아커만이며, 어머니가 보낸 편지를 읽는 목소리가 뉴욕 풍경에 더해진다."
+        }
+      ],
+      "revival": {
+        "id": "kobis:20161322:revival",
+        "url": "https://www.koreafilm.or.kr/movie/PM_010783",
+        "field": "기획전 재상영",
+        "text": "한국영상자료원 영화와 공간: 뉴욕 Part 2 기획전에서 기존 작품을 다시 상영한다."
+      },
+      "sessions": [
+        {
+          "day": "2026-12-26",
+          "time": "15:30",
+          "venue": "시네마테크KOFA 1관",
+          "region": "서울특별시",
+          "evidence": {
+            "id": "kobis:20161322:session-26-15:30",
+            "url": "https://www.koreafilm.or.kr/cinematheque/schedule",
+            "field": "공식 상영·공연 회차",
+            "text": "집에서 온 소식 2026년 12월 26일 15:30, 시네마테크KOFA 1관"
+          }
+        }
+      ]
+    },
+    "kobis:20245776": {
+      "tmdb_id": 1231035,
+      "synopsis": "1800년 베네치아 수녀원에서 테레사가 피아노를 발견한다. 여성 음악가들은 테레사의 선율을 따라 자신들의 음악을 만들고 연주회를 준비한다.",
+      "evidence": [
+        {
+          "id": "kobis:20245776:premiere",
+          "url": "https://www.cinecube.co.kr/event/view/1809",
+          "field": "영화관 프리미어 상영 공지",
+          "text": "씨네큐브는 12월 26일 정식 개봉 전 프리미어 상영을 안내했다."
+        },
+        {
+          "id": "kobis:20245776:film",
+          "url": "https://cine21.com/movie/info/?movie_id=63575",
+          "field": "작품 상세",
+          "text": "마르게리타 비카리오 연출. 19세기 초 베네치아 여성 음악가들의 창작을 오늘날의 팝 감각과 연결한다."
+        }
+      ],
+      "sessions": [
+        {
+          "day": "2026-12-26",
+          "time": "15:00",
+          "venue": "씨네큐브 2관",
+          "region": "서울특별시",
+          "evidence": {
+            "id": "kobis:20245776:session-26-15:00",
+            "url": "https://cinecube.co.kr/cinema/view/4730",
+            "field": "공식 상영·공연 회차",
+            "text": "글로리아! 2026년 12월 26일 15:00, 씨네큐브 2관"
+          }
+        }
+      ]
+    },
+    "kobis:20268911": {
+      "tmdb_id": 1552053,
+      "synopsis": "두 감독의 단편을 묶은 작품이다. 환각을 겪는 아르바이트생이 낯선 손님을 만나는 이야기와, 우주선에서 임무를 받은 인물이 침입자를 마주하는 이야기가 이어진다.",
+      "evidence": [
+        {
+          "id": "kobis:20268911:film",
+          "url": "https://www.indieground.kr/indie/movieLibraryView.do?seq=6665&type=D",
+          "field": "공식 독립영화 DB",
+          "text": "윤유경과 조성환의 서로 다른 두 단편을 묶어 현실과 환각, 우주선의 SF 설정을 펼친다. 심은경, 박호산, 김준한 등이 출연한다."
+        }
+      ],
+      "sessions": [
+        {
+          "day": "2026-12-26",
+          "time": "14:00",
+          "venue": "인디스페이스",
+          "region": "서울특별시",
+          "evidence": {
+            "id": "kobis:20268911:session-26-14:00",
+            "url": "https://www.tinyticket.net/event-manager/EM9Lu9GNN0ZA",
+            "field": "공식 상영·공연 회차",
+            "text": "밤을 기다리는 사람들 2026년 12월 26일 14:00, 인디스페이스"
+          }
+        }
+      ]
+    },
+    "kopis:PF302677": {
+      "director": "김동연",
+      "synopsis": "이혼 뒤 자녀를 자주 만나기 힘들어진 다니엘은 유모 미세스 다웃파이어로 변장해 가족의 집에 들어간다. 두 역할을 오가는 소동 속에서 가족과 다시 관계를 맺는다.",
+      "evidence": [
+        {
+          "id": "kopis:PF302677:credit",
+          "url": "https://www.ticketlink.co.kr/help/notice/66049",
+          "field": "제작진과 시놉시스",
+          "text": "연출 김동연, 음악감독 김문정, 안무 송희진. 다니엘이 유모로 변장해 아이들을 만난다. 무대 위 퀵체인지와 디스코, 탭댄스, 플라멩코가 관람 포인트다."
+        }
+      ],
+      "sessions": [
+        {
+          "day": "2026-12-26",
+          "time": "14:00",
+          "venue": "GS아트센터",
+          "region": "서울특별시",
+          "evidence": {
+            "id": "kopis:PF302677:session-26-14:00",
+            "url": "https://www.ticketlink.co.kr/help/notice/66049",
+            "field": "공식 상영·공연 회차",
+            "text": "미세스 다웃파이어 2026년 12월 26일 14:00, GS아트센터"
+          }
+        },
+        {
+          "day": "2026-12-26",
+          "time": "19:00",
+          "venue": "GS아트센터",
+          "region": "서울특별시",
+          "evidence": {
+            "id": "kopis:PF302677:session-26-19:00",
+            "url": "https://www.ticketlink.co.kr/help/notice/66049",
+            "field": "공식 상영·공연 회차",
+            "text": "미세스 다웃파이어 2026년 12월 26일 19:00, GS아트센터"
+          }
+        },
+        {
+          "day": "2026-12-27",
+          "time": "14:00",
+          "venue": "GS아트센터",
+          "region": "서울특별시",
+          "evidence": {
+            "id": "kopis:PF302677:session-27-14:00",
+            "url": "https://www.ticketlink.co.kr/help/notice/66049",
+            "field": "공식 상영·공연 회차",
+            "text": "미세스 다웃파이어 2026년 12월 27일 14:00, GS아트센터"
+          }
+        }
+      ]
+    },
+    "kopis:PF302015": {
+      "director": "김태훈(국내 협력 연출)",
+      "synopsis": "1920년대 시카고에서 살인 혐의로 수감된 록시 하트와 벨마 켈리가 대중의 관심을 두고 경쟁한다. 변호사 빌리 플린은 재판과 언론을 쇼처럼 연출한다.",
+      "evidence": [
+        {
+          "id": "kopis:PF302015:story",
+          "url": "https://www.yna.co.kr/view/AKR20261212046200005",
+          "field": "2026년 공연 리뷰",
+          "text": "록시와 벨마, 빌리 플린의 이야기를 통해 범죄자를 스타로 만드는 세태를 풍자한다."
+        },
+        {
+          "id": "kopis:PF302015:staging",
+          "url": "https://www.xportsnews.com/article/2227808",
+          "field": "당해 시즌 국내 협력 연출과 무대 연출",
+          "text": "국내 협력 연출 김태훈. 빌리가 록시를 복화술 인형처럼 다루며 기자의 질문에 대신 대답하는 넘버가 언론 조작을 무대화한다."
+        }
+      ],
+      "sessions": [
+        {
+          "day": "2026-12-26",
+          "time": "14:00",
+          "venue": "LG아트센터 서울 LG SIGNATURE 홀",
+          "region": "서울특별시",
+          "evidence": {
+            "id": "kopis:PF302015:session-26-14:00",
+            "url": "https://www.lgart.com/product/performance/252983",
+            "field": "공식 상영·공연 회차",
+            "text": "시카고 2026년 12월 26일 14:00, LG아트센터 서울 LG SIGNATURE 홀"
+          }
+        },
+        {
+          "day": "2026-12-26",
+          "time": "18:30",
+          "venue": "LG아트센터 서울 LG SIGNATURE 홀",
+          "region": "서울특별시",
+          "evidence": {
+            "id": "kopis:PF302015:session-26-18:30",
+            "url": "https://www.lgart.com/product/performance/252983",
+            "field": "공식 상영·공연 회차",
+            "text": "시카고 2026년 12월 26일 18:30, LG아트센터 서울 LG SIGNATURE 홀"
+          }
+        },
+        {
+          "day": "2026-12-27",
+          "time": "14:00",
+          "venue": "LG아트센터 서울 LG SIGNATURE 홀",
+          "region": "서울특별시",
+          "evidence": {
+            "id": "kopis:PF302015:session-27-14:00",
+            "url": "https://www.lgart.com/product/performance/252983",
+            "field": "공식 상영·공연 회차",
+            "text": "시카고 2026년 12월 27일 14:00, LG아트센터 서울 LG SIGNATURE 홀"
+          }
+        }
+      ]
+    },
+    "kopis:PF302516": {
+      "director": "로버트 요한슨",
+      "synopsis": "막심 드 윈터와 결혼한 주인공이 맨덜리 저택의 새 안주인이 된다. 그곳에서 전 부인 레베카의 기억에 집착하는 댄버스 부인과 마주한다.",
+      "evidence": [
+        {
+          "id": "kopis:PF302516:story",
+          "url": "https://news.jtbc.co.kr/article/NB12329587",
+          "field": "2026년 공연 소개",
+          "text": "맨덜리 저택을 배경으로 새 안주인과 댄버스 부인 사이의 긴장을 그린다. 2013년 초연 멤버 신영숙과 옥주현 등이 이번 시즌에 돌아왔다."
+        },
+        {
+          "id": "kopis:PF302516:notice",
+          "url": "https://www.caci.or.kr/product/performance/2555",
+          "field": "공연장 일정 및 예외",
+          "text": "토요일 14시와 19시에 공연한다. 12월 26일 19시 및 12월 27일 15시는 전관 사전 판매 마감이 공지됐다."
+        }
+      ],
+      "sessions": [
+        {
+          "day": "2026-12-26",
+          "time": "14:00",
+          "venue": "충무아트센터 대극장",
+          "region": "서울특별시",
+          "evidence": {
+            "id": "kopis:PF302516:session-26-14:00",
+            "url": "https://www.caci.or.kr/product/performance/2555",
+            "field": "공식 상영·공연 회차",
+            "text": "레베카 2026년 12월 26일 14:00, 충무아트센터 대극장"
+          }
+        }
+      ]
+    }
+  }
+}

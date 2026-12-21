@@ -1,0 +1,86 @@
+name: Weekend newsletter
+on:
+  schedule:
+    - cron: '0 10 * * 1'
+      timezone: Asia/Seoul
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Monday issue date (YYYY-MM-DD)
+        type: string
+      publish:
+        description: Publish to the configured Velog account
+        type: boolean
+        default: false
+      compare_select:
+        description: Preview live data and compare selection prompts on its saved snapshot
+        type: boolean
+        default: false
+
+concurrency:
+  group: weekend-newsletter
+  cancel-in-progress: false
+
+jobs:
+  newsletter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - name: Install verified Velog adapter dependencies
+        if: vars.VELOG_ENABLE == '1' && !inputs.compare_select && (github.event_name == 'schedule' || inputs.publish)
+        run: |
+          python -m pip install -r requirements-publish.txt
+          python -m playwright install --with-deps chromium
+      - name: Run graph
+        env:
+          KOBIS_API_KEY: ${{ secrets.KOBIS_API_KEY }}
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
+          KOPIS_API_KEY: ${{ secrets.KOPIS_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          NEWSLETTER_MODEL: ${{ vars.NEWSLETTER_MODEL }}
+          NEWSLETTER_PREFERENCES: ${{ vars.NEWSLETTER_PREFERENCES }}
+          NEWSLETTER_MOVIE_REGION: ${{ vars.NEWSLETTER_MOVIE_REGION }}
+          VELOG_ENABLE: ${{ vars.VELOG_ENABLE }}
+          VELOG_USERNAME: ${{ vars.VELOG_USERNAME }}
+          VELOG_EDITOR_SELECTORS: ${{ vars.VELOG_EDITOR_SELECTORS }}
+          VELOG_STORAGE_STATE: ${{ vars.VELOG_ENABLE == '1' && !inputs.compare_select && (github.event_name == 'schedule' || inputs.publish) && secrets.VELOG_STORAGE_STATE || '' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE: ${{ inputs.issue }}
+          SHOULD_PUBLISH: ${{ !inputs.compare_select && (inputs.publish || (github.event_name == 'schedule' && vars.VELOG_ENABLE == '1')) }}
+          COMPARE_SELECT: ${{ inputs.compare_select }}
+        shell: bash
+        run: |
+          mode=preview
+          if [[ "$SHOULD_PUBLISH" == true ]]; then mode=publish; fi
+          args=(--out artifacts)
+          if [[ -n "$ISSUE" ]]; then args+=(--issue "$ISSUE"); fi
+          issue_date="${ISSUE:-$(TZ=Asia/Seoul python -c 'from datetime import date,timedelta; d=date.today(); print(d-timedelta(days=d.weekday()))')}"
+          if [[ "$issue_date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ && -f "schedules/$issue_date.json" ]]; then
+            args+=(--schedule "schedules/$issue_date.json")
+          fi
+          if [[ "$COMPARE_SELECT" == true ]]; then
+            preview_exit=0
+            python -m newsletter preview "${args[@]}" || preview_exit=$?
+            if [[ -f artifacts/snapshot.json ]]; then
+              python -m newsletter compare --snapshot artifacts/snapshot.json --stage select \
+                --variant variants/select-general.md --out artifacts/compare-select
+            fi
+            exit "$preview_exit"
+          fi
+          python -m newsletter "$mode" "${args[@]}"
+      - name: Retain evidence and preview
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: newsletter-${{ github.run_id }}
+          path: artifacts/
+          retention-days: 14

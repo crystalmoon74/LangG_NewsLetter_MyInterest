@@ -1,5 +1,7 @@
 # 주말 영화·서울 뮤지컬 뉴스레터
 
+[공개 뉴스레터 보기 (GitHub Pages)](https://crystalmoon74.github.io/LangG_NewsLetter_MyInterest/)
+
 KOBIS, TMDB, KOPIS 자료를 수집해 영화 3편과 서울 뮤지컬 2편을 선별하는 LangGraph 프로젝트입니다. 공유 상태, 작품별 `Send` 작성, 재검수 1회, 차순위 대체, 미리보기와 발행 분기를 사용합니다. [설계](PRD.md) · [제출 보고서](REPORT.md)
 
 ## 수집 소스

@@ -1,5 +1,7 @@
 # PRD · 내가 관심 있는 주제의 뉴스레터
 
+[공개 뉴스레터 보기 (GitHub Pages)](https://crystalmoon74.github.io/LangG_NewsLetter_MyInterest/)
+
 **상태** 개발 전 설계안  
 **발행 채널** 개인 Velog 블로그  
 **발행 일정** 매주 월요일 오전 10시, 한국 표준시

@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 import httpx
 
 from newsletter.__main__ import compare
-from newsletter.discord import image_names
+from newsletter.discord import image_names, webhook_payload
 from newsletter.graph import run
 from newsletter.models import Candidate, Evidence, Heading, Notes, Prose, Review, Score, Snapshot
 from newsletter.official_schedules import OfficialSchedules, parse_kobis_schedule, weekday_times
@@ -145,6 +145,16 @@ class NewsletterTests(unittest.TestCase):
         state = run(snapshot(), Model(), PromptSet(), mode="publish", publisher=publisher)
         publisher.assert_called_once()
         self.assertEqual("published", state["outcome"])
+
+    def test_publish_heading_is_based_on_weekend_and_used_in_discord(self):
+        state = run(snapshot(), Model(), PromptSet())
+        record = next(call for call in state["trace"] if call["stage"] == "publish")
+        self.assertEqual(["2026-12-26", "2026-12-27"], record["input"]["weekend"])
+        issue = {"title": "12월 26~27일", "movies": 3, "musicals": 2,
+                 "cards": [{"file": "card-1.png", "title": "작품"}], "heading": state["heading"]}
+        content = webhook_payload(issue, "https://example.org/edition/")["content"]
+        self.assertIn(state["heading"]["title"], content)
+        self.assertIn(state["heading"]["introduction"], content)
 
     def test_compare_every_stage(self):
         for stage in STAGES:

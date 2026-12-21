@@ -35,7 +35,7 @@ def save(path, state, model, prompts, snapshot, preferences, region):
         "movie_region": region, "source_status": snapshot.sources,
         "snapshot_id": snapshot_id(snapshot),
         "prompt_versions": prompts.versions,
-        **{key: state[key] for key in ("outcome", "reason", "post_url", "selection_log", "review_log", "trace", "approved")
+        **{key: state[key] for key in ("outcome", "reason", "post_url", "heading", "selection_log", "review_log", "trace", "approved")
            if key in state},
     })
 

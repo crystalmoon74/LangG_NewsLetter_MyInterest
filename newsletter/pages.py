@@ -111,15 +111,19 @@ def render_issue(run, docs, channel=None):
             cards = [card(work, tmdb_poster(client, work, stage, i), i)
                      for i, work in enumerate(works, 1)]
         title = date_label(start, end)
+        heading = run.get("heading")
+        subtitle = f'<p class="edition-title">{escape(heading["title"])}</p>' if heading else ""
+        intro = (heading["introduction"] if heading else
+                 "공식 일정이 확인된 극장 영화와 서울 뮤지컬을 골랐습니다. 예매 가능 여부는 각 일정에서 확인해 주세요.")
         grouped = []
-        for kind, heading in (("movie", "극장 영화"), ("musical", "서울 뮤지컬")):
+        for kind, label in (("movie", "극장 영화"), ("musical", "서울 뮤지컬")):
             content = "".join(html for work, html in zip(works, cards) if work["kind"] == kind)
             if content:
-                grouped.append(f'<section class="collection"><h2>{heading}</h2><div class="grid">{content}</div></section>')
+                grouped.append(f'<section class="collection"><h2>{label}</h2><div class="grid">{content}</div></section>')
         page = html_start(title + " · 이번 주말", "../../assets/") + f"""
 <header class="mast"><a href="../../">이번 주말</a><a href="../../#archive">지난 호</a></header>
 <main><div class="issue-head"><p class="eyebrow">WEEKEND EDITION</p><h1>{title}</h1>
-<p>공식 일정이 확인된 극장 영화와 서울 뮤지컬을 골랐습니다. 예매 가능 여부는 각 일정에서 확인해 주세요.</p>{signature()}</div>
+{subtitle}<p>{escape(intro)}</p>{signature()}</div>
 {''.join(grouped)}</main><footer>영화 데이터와 포스터 출처 <a href="https://www.themoviedb.org/"><img class="tmdb-logo" src="../../assets/tmdb.svg" alt="TMDB"></a>
 This product uses the TMDB API but is not endorsed or certified by TMDB.</footer></body></html>"""
         (stage / "index.html").write_text(page, encoding="utf-8")
@@ -138,6 +142,8 @@ This product uses the TMDB API but is not endorsed or certified by TMDB.</footer
                     {"file": f"card-{i}.png", "title": w["title"].removesuffix(" [서울]"), "kind": w["kind"]}
                     for i, w in enumerate(works, 1)
                 ]}
+        if heading:
+            meta["heading"] = heading
         (stage / "issue.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         # Move the completed edition into the visible archive in one operation.
         shutil.move(str(stage), final)

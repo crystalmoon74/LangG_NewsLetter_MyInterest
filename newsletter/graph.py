@@ -1,3 +1,4 @@
+from datetime import date
 from operator import add
 from typing import Annotated, TypedDict
 
@@ -23,6 +24,7 @@ class State(TypedDict, total=False):
     outcome: str
     reason: str
     title: str
+    heading: dict
     markdown: str
     post_url: str
     trace: Annotated[list, add]
@@ -180,7 +182,8 @@ def build_graph(model, prompts, *, preferences="", region="", publisher=None):
         counts = {genre: sum(work["kind"] == genre for work in approved.values()) for genre in KINDS}
         if sum(counts.values()) < 3 or not all(counts.values()):
             return {"outcome": "held", "reason": state.get("reason") or "too_few_verified_cards"}
-        data = {"issue": state["issue"], "counts": counts}
+        data = {"weekend": [day.isoformat() for day in weekend(date.fromisoformat(state["issue"]))],
+                "counts": counts}
         heading, record = ask("publish", data, Heading)
         title = f"{plain(heading.title)} · {state['issue']}"
         intro = plain(heading.introduction)
@@ -204,7 +207,8 @@ def build_graph(model, prompts, *, preferences="", region="", publisher=None):
                 lines.append("- 출처 — " + ", ".join(link(url) for url in sources))
         if any("themoviedb.org" in row["url"] for work in approved.values() for row in work["evidence"]):
             lines.extend(["", "[TMDB](https://www.themoviedb.org/) 데이터를 사용하며 TMDB의 보증 또는 인증을 받은 서비스가 아닙니다."])
-        return {"title": title, "markdown": "\n".join(lines) + "\n", "trace": [record],
+        return {"title": title, "heading": heading.model_dump(),
+                "markdown": "\n".join(lines) + "\n", "trace": [record],
                 "outcome": "ready"}
 
     def publish(state):

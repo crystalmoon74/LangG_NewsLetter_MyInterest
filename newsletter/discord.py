@@ -53,9 +53,18 @@ def webhook_payload(issue, public_url):
         attachments.append({"id": index, "filename": name, "description": card["title"]})
         embeds.append({"title": card["title"], "url": f"{public_url}#work-{index + 1}",
                        "image": {"url": f"attachment://{name}"}, "color": 0xA1373B})
+    heading = issue.get("heading")
+    headline = "이번 주말 뉴스레터"
+    introduction = ""
+    if heading:
+        headline = re.sub(r"([\\`*_~|<>\[\]])", r"\\\1", " ".join(heading["title"].split()))
+        intro = re.sub(r"([\\`*_~|<>\[\]])", r"\\\1", " ".join(heading["introduction"].split()))
+        introduction = f"{intro}\n"
     return {
         "username": "SuJung Moon",
-        "content": f"**{issue['title']} | 이번 주말 뉴스레터**\n영화 {issue['movies']}편 · 서울 뮤지컬 {issue['musicals']}편\n*published by SuJung Moon*\n[뉴스레터 전체 보기](<{public_url}>)",
+        "content": (f"**{issue['title']} | {headline}**\n{introduction}"
+                    f"영화 {issue['movies']}편 · 서울 뮤지컬 {issue['musicals']}편\n"
+                    f"*published by SuJung Moon*\n[뉴스레터 전체 보기](<{public_url}>)"),
         "allowed_mentions": {"parse": []},
         "attachments": attachments, "embeds": embeds,
     }
